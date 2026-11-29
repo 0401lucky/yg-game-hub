@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#241608">
+  <meta name="description" content="经典庭院塔防：种植向日葵、豌豆射手、寒冰射手与樱桃炸弹，抵御 9 种僵尸进攻，支持 4 大关卡与无尽生存挑战。">
+  <title>植物大战僵尸 · 阳光庭院</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/web/css/account.css">
+</head>
+<body class="pvz-app">
+  <div id="app">
+    <header class="top-bar">
+      <div class="brand-group">
+        <a class="nav-pill" href="../../">← 游戏大厅</a>
+        <div class="brand-title">
+          <strong>植物大战僵尸</strong>
+          <small>阳光庭院 · 9 植物 × 9 僵尸</small>
+        </div>
+      </div>
+      <div class="bar-actions">
+        <button id="btn-auto-bar" class="nav-pill" type="button" title="自动拾取阳光（快捷键 G）">☀️ 自动拾取：关</button>
+        <button id="btn-sound-bar" class="nav-pill" type="button" title="开关音效">🔊 音效：开</button>
+        <button id="btn-help-bar" class="nav-pill" type="button">玩法说明</button>
+      </div>
+    </header>
+
+    <div id="stage">
+      <canvas id="game" aria-label="植物大战僵尸游戏画布"></canvas>
+      <div id="toast" role="status" aria-live="polite"></div>
+
+      <!-- 暂停遮罩 -->
+      <div id="pause-overlay" class="overlay hidden">
+        <div class="panel">
+          <h2>游戏暂停</h2>
+          <p class="muted">按 <kbd>空格</kbd> 或点击下方按钮继续</p>
+          <div class="btn-row">
+            <button class="btn primary" type="button" data-act="resume">继续游戏</button>
+            <button class="btn" type="button" data-act="restart">重新开始</button>
+            <button class="btn" type="button" data-act="menu">返回关卡列表</button>
+          </div>
+          <div class="btn-row">
+            <button id="btn-sound" class="btn small" type="button">🔊 音效：开</button>
+            <button id="btn-auto" class="btn small" type="button">☀️ 自动拾取阳光：关</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 主菜单 / 选关面板 -->
+      <div id="menu-overlay" class="overlay">
+        <div class="panel wide">
+          <div class="menu-hero">
+            <img class="menu-cover" src="/games/pvz/assets/cover.webp" alt="植物大战僵尸庭院封面">
+            <div class="menu-hero-copy">
+              <h1 class="title">植物大战僵尸</h1>
+              <p class="subtitle">厚涂卡通重绘 · 9 种植物 · 9 种僵尸 · 4 关 + 无尽生存</p>
+              <div class="best-box">
+                <span>历史最高：</span><strong id="best-score">0 分</strong>
+                <span class="sep">·</span>
+                <span>已解锁：</span><strong id="best-level">1 关</strong>
+                <span class="sep">·</span>
+                <span id="account-sync-note" class="sync-note">本地存档（登录可同步账号战绩）</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="level-select" class="level-grid"></div>
+
+          <div class="btn-row">
+            <button id="btn-quick-start" class="btn primary" type="button">开始挑战</button>
+            <button id="btn-help2" class="btn" type="button">玩法与图鉴</button>
+          </div>
+
+          <footer class="credits">
+            快捷键：<kbd>1</kbd>-<kbd>9</kbd> 选卡 · <kbd>S</kbd> 铲子 · <kbd>G</kbd> 自动拾取 · <kbd>空格</kbd> 暂停 · <kbd>Esc</kbd> 取消
+          </footer>
+        </div>
+      </div>
+
+      <!-- 结算面板 -->
+      <div id="result-overlay" class="overlay hidden">
+        <div class="panel">
+          <h2 id="result-title">胜利！</h2>
+          <div id="result-stars" class="result-stars"></div>
+          <div id="result-stats"></div>
+          <p id="result-sync" class="muted"></p>
+          <div class="btn-row" id="result-actions"></div>
+        </div>
+      </div>
+
+      <!-- 帮助与图鉴面板 -->
+      <div id="help-overlay" class="overlay hidden">
+        <div class="panel wide">
+          <h2>玩法说明与图鉴</h2>
+          <div class="help-grid">
+            <section>
+              <h3>🎯 目标</h3>
+              <p>僵尸会从右侧草坪进攻。种下植物挡住并消灭它们，别让僵尸走进最左侧的小屋。每行门口有一台一次性小推车保底。</p>
+            </section>
+            <section>
+              <h3>☀️ 阳光经济</h3>
+              <p>种下<b>向日葵</b>持续产出阳光，天上也会定时掉落阳光，点击即可收集。也可开启自动拾取。</p>
+              <label class="switch-row">
+                <input type="checkbox" id="toggle-autocollect">
+                <span class="switch-track"><span class="switch-knob"></span></span>
+                <span class="switch-label">自动拾取阳光</span>
+              </label>
+            </section>
+            <section>
+              <h3>🌱 种植与铲除</h3>
+              <p>点击顶部<b>种子卡</b>选中植物 → 点击草坪格子种下；右键或 <kbd>Esc</kbd> 取消。点击<b>铲子</b>（<kbd>S</kbd>）可移除已有植物。</p>
+            </section>
+            <section>
+              <h3>🧟 特色僵尸</h3>
+              <p><b>路障/铁桶/铁门</b>：护具血厚。<b>撑杆</b>：跳过第一株植物。<b>报纸</b>：报纸破后暴走提速。<b>橄榄球</b>：又快又硬。<b>巨人</b>：一击摧毁植物。</p>
+            </section>
+          </div>
+          <div class="almanac-strip" id="almanac-plants"></div>
+          <div class="btn-row">
+            <button class="btn primary" type="button" data-act="close-help">知道了</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/web/js/account.ts"></script>
+  <script type="module" src="./app.ts"></script>
+</body>
+</html>

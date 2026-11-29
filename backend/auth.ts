@@ -9,7 +9,9 @@ import { DATA_DIR } from './config.ts';
 import { errorMessage } from '../games/shared/errors.ts';
 import { readMinesweeperStats } from './minesweeper-stats.ts';
 import { readWatermelonStats } from './watermelon-stats.ts';
+import { readPvzStats } from './pvz-stats.ts';
 import type { WatermelonAccountRecord, WatermelonStats } from '../games/watermelon/protocol.ts';
+import type { PvzAccountRecord, PvzStats } from '../games/pvz/protocol.ts';
 import type { GameStats } from '../games/minesweeper/types.ts';
 export interface UserRow { id: number; username: string; nickname: string; pass_hash: string; created_at: string; last_login_at: string | null }
 interface TokenPayload { uid: number; exp: number }
@@ -111,6 +113,20 @@ function migrate() {
       highest INTEGER NOT NULL CHECK(highest BETWEEN -1 AND 8),
       moves INTEGER NOT NULL CHECK(moves >= 0),
       game_over INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS pvz_results (
+      match_id INTEGER PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE,
+      run_id TEXT NOT NULL UNIQUE,
+      level_id INTEGER NOT NULL CHECK(level_id >= 1),
+      level_code TEXT NOT NULL,
+      endless INTEGER NOT NULL DEFAULT 0,
+      score INTEGER NOT NULL CHECK(score >= 0),
+      stars INTEGER NOT NULL CHECK(stars BETWEEN 0 AND 3),
+      killed INTEGER NOT NULL CHECK(killed >= 0),
+      planted INTEGER NOT NULL CHECK(planted >= 0),
+      sun_collected INTEGER NOT NULL CHECK(sun_collected >= 0),
+      waves INTEGER NOT NULL CHECK(waves >= 0)
     );
   `);
 
@@ -370,6 +386,44 @@ function watermelonStatsOf(userId: number): WatermelonStats | null {
   return readWatermelonStats(db, userId);
 }
 
+function recordPvzMatch(input: PvzAccountRecord): number | null {
+  if (!enabled) return null;
+  let transaction = false;
+  try {
+    const existing = db.prepare(`SELECT p.match_id FROM pvz_results p
+      JOIN match_players mp ON mp.match_id = p.match_id WHERE p.run_id = ? AND mp.user_id = ?`).get(input.runId, input.userId);
+    if (existing) return Number(existing.match_id);
+    db.exec('BEGIN IMMEDIATE');
+    transaction = true;
+    const matchId = recordMatch({
+      gameId: 'pvz',
+      mode: input.endless ? 'endless' : input.levelCode,
+      durationMs: input.durationMs,
+      players: [{ userId: input.userId, playerId: `pvz_${input.runId}`, nickname: input.nickname, color: 0 }],
+      winnerColors: input.won ? [0] : [],
+    });
+    if (matchId === null) throw new Error('无法保存植物大战僵尸战绩');
+    db.prepare(`INSERT INTO pvz_results (match_id, run_id, level_id, level_code, endless, score, stars, killed, planted, sun_collected, waves)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(
+        matchId, input.runId, input.levelId, input.levelCode, input.endless ? 1 : 0,
+        input.score, input.stars, input.killed, input.planted, input.sunCollected, input.waves,
+      );
+    db.exec('COMMIT');
+    transaction = false;
+    return matchId;
+  } catch (err) {
+    if (transaction) db.exec('ROLLBACK');
+    console.error('[战绩] 植物大战僵尸写入失败:', errorMessage(err));
+    return null;
+  }
+}
+
+function pvzStatsOf(userId: number): PvzStats | null {
+  if (!enabled) return null;
+  return readPvzStats(db, userId);
+}
+
 function statsOf(userId: number) : AccountStats | null {
   if (!enabled) return null;
   try {
@@ -548,4 +602,4 @@ function mountAuthRoutes(app: Express) {
 
 // -------------------------- 导出 --------------------------
 
-export { publicUser, userFromCookieHeader, rememberPlayer, userIdOfPlayer, nicknameForRequest, recordMatch, recordWatermelonMatch, statsOf, minesweeperStatsOf, watermelonStatsOf, mountAuthRoutes, parseCookies };
+export { publicUser, userFromCookieHeader, rememberPlayer, userIdOfPlayer, nicknameForRequest, recordMatch, recordWatermelonMatch, recordPvzMatch, statsOf, minesweeperStatsOf, watermelonStatsOf, pvzStatsOf, mountAuthRoutes, parseCookies };

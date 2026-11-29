@@ -15,7 +15,7 @@ interface AccountElements { toast: HTMLElement; chip: HTMLButtonElement; panel: 
   var els: AccountElements = {} as AccountElements;
 
   // 战绩面板上的游戏名（新增游戏时在这里加一行）。没登记的游戏 id 会原样显示
-  var GAME_NAMES: Record<string, string> = { flight: '飞行棋', doudizhu: '斗地主', minesweeper: '扫雷', watermelon: '合成西瓜' };
+  var GAME_NAMES: Record<string, string> = { flight: '飞行棋', doudizhu: '斗地主', minesweeper: '扫雷', watermelon: '合成西瓜', pvz: '植物大战僵尸' };
 
   // ------------------------ 工具 ------------------------
 

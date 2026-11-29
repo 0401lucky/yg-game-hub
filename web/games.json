@@ -74,6 +74,20 @@
       "tags": ["软体合成", "随时开玩", "战绩挑战"]
     },
     {
+      "id": "pvz",
+      "name": "植物大战僵尸",
+      "subtitle": "阳光庭院",
+      "emoji": "🌻",
+      "cover": "/games/pvz/assets/cover.webp",
+      "accent": "#9fd367",
+      "accentSoft": "#edf6df",
+      "desc": "厚涂卡通重绘的经典庭院塔防！9 种植物对抗 9 种特色僵尸，含 4 大递进关卡与无尽生存挑战，支持自动拾取阳光与账号战绩。",
+      "path": "/games/pvz/",
+      "status": "online",
+      "players": "1 人",
+      "tags": ["经典塔防", "厚涂卡通", "无尽生存"]
+    },
+    {
       "id": "uno",
       "name": "UNO",
       "subtitle": "待开发",

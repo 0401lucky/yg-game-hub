@@ -11,11 +11,10 @@ test('植物大战僵尸：菜单选关、厚涂素材加载、种植与暂停�
   await page.locator('#btn-help2').click();
   await expect(page.locator('#help-overlay')).toBeVisible();
   await expect(page.locator('.almanac-item img')).toHaveCount(9);
-  const broken = await page.evaluate(() =>
+  await expect.poll(() => page.evaluate(() =>
     Array.from(document.querySelectorAll<HTMLImageElement>('.almanac-item img'))
       .filter(img => !img.complete || img.naturalWidth === 0).length
-  );
-  expect(broken).toBe(0);
+  )).toBe(0);
   await page.locator('[data-act="close-help"]').click();
 
   // 进入第一关并种一株向日葵 + 放一只僵尸用于画面验证

@@ -74,7 +74,7 @@ function buildAlmanac(): void {
   almanacEl.innerHTML = ALL_PLANTS.map(id => {
     const def = PLANTS[id];
     return `<div class="almanac-item" title="${def.desc}">
-      <img src="/games/pvz/assets/plants/${id}.webp" alt="${def.name}" loading="lazy">
+      <img src="/games/pvz/assets/plants/${id}.webp" alt="${def.name}">
       <span>${def.name}</span>
       <small>☀️ ${def.cost}</small>
     </div>`;
